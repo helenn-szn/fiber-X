@@ -1,0 +1,10 @@
+{
+ "windows": "11e",
+ "build": "26300",
+ "kernel": "26100",
+ "sha256": {
+  "clean.elf": "ff72c593866d4e23addf300dd47587da2907a4a9fa3a2d4b9d39ed588642da48",
+  "clickfix.elf": "824361514a723a3a3a05f08155e2c72e44fb681a47e0bdd6a43c84bdb7bc8092",
+  "demo.elf": "f80a1777fc7183bc8fa9276920e8f0880af597ea3f09249a1cd86c632c9372af"
+ }
+}

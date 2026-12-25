@@ -1,0 +1,16 @@
+=== Case 1: verify.exe ===
+1. A command was entered in the Windows Run box (Win+R)
+     command:  "C:\Windows\system32\WindowsPowerShell\v1.0\PowerShell.exe" -NoProfile -WindowStyle Hidden -Command "C:\fiberx\verify.exe dormant C:\fiberx\truth_clickfix.json" # I am not a robot - verification 7391
+     evidence: a leftover copy of the Run box record in RAM
+     link:     MEDIUM (same text with the Run box's own ending, found outside the registry; time unknown)
+2. powershell.exe started (process 5108, parent 6708)
+     time:     2026-12-25 02:28:33+00:00
+     command:  "C:\Windows\system32\WindowsPowerShell\v1.0\PowerShell.exe" -NoProfile -WindowStyle Hidden -Command "C:\fiberx\verify.exe dormant C:\fiberx\truth_clickfix.json" # I am not a robot - verification 7391
+3. verify.exe started (process 4292, parent 5108)
+     time:     2026-12-25 02:28:35+00:00
+     command:  "C:\fiberx\verify.exe" dormant C:\fiberx\truth_clickfix.json
+4. Code with no file behind it was found in a fiber
+     fiber:    0x29746dcc9d0, SWITCHED_OUT
+     code:     0x29746d3000e in region 0x29746d30000
+     evidence: Paused in code with no file behind it (saved state)
+This shows what ran. It does not prove intent, and it cannot tell who typed or pasted the command.
