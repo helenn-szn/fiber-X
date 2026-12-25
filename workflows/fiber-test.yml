@@ -1,0 +1,96 @@
+# Copies the RAM of a machine that keeps running, so a copy is sometimes damaged and the test then fails.
+# The main test is vm-samples.yml, which freezes the machine first. Start this one by hand.
+name: live capture stress test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        attempt: [1, 2, 3]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Volatility and run our own tests
+        run: |
+          New-Item -ItemType Directory results | Out-Null
+          # 2.28.2 cannot find the page tables of Windows Server 2025; this is 2.29.0 before release
+          pip install "volatility3 @ git+https://github.com/volatilityfoundation/volatility3@d65e75a24caed84751a27a2e18c6917b2ea7e09d"
+          if ($LASTEXITCODE) { throw "install failed" }
+          foreach ($t in 'test_layout.py','test_pagetable.py','test_checker.py') {
+            python "tests/$t"
+            if ($LASTEXITCODE) { throw "$t failed" }
+          }
+      - name: Open real programs, to look for false alarms
+        run: |
+          foreach ($exe in "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Google\Chrome\Application\chrome.exe") {
+            if (Test-Path $exe) {
+              Start-Process $exe -ArgumentList '--no-first-run',"--user-data-dir=$env:RUNNER_TEMP\$(Split-Path $exe -Leaf)",'https://www.wikipedia.org','https://github.com'
+            }
+          }
+          Start-Process notepad
+          Start-Process powershell -ArgumentList '-NoExit','-Command','Get-Date'
+          Start-Sleep 20
+          Get-Process msedge,chrome,notepad,powershell -ErrorAction SilentlyContinue | Group-Object Name -NoElement | Out-String
+      - name: Build and start the nine harmless test programs
+        run: |
+          gcc -O1 -Wall -Wextra -Werror -o fiber_demo.exe tests/fiber_demo.c
+          if ($LASTEXITCODE) { throw "build failed" }
+          $modes = 'dormant','running','never','benign','rwx','nested','orphan','many','jit'
+          $procs = foreach ($m in $modes) {
+            Start-Process .\fiber_demo.exe -ArgumentList $m,"results\truth_$m.json" -PassThru
+          }
+          Start-Sleep 10
+          foreach ($p in $procs) { if ($p.HasExited) { throw "a test program stopped, exit code $($p.ExitCode)" } }
+          foreach ($m in $modes) { if (-not (Test-Path "results\truth_$m.json")) { throw "$m wrote no ground truth" } }
+          "PIDS=$($procs.Id -join ',')" >> $env:GITHUB_ENV
+      - name: Capture RAM (this machine is deleted after the run)
+        run: |
+          $u = 'https://github.com/Velocidex/WinPmem/releases/download/v4.1.dev1/go-winpmem_amd64_1.0-rc2_signed.exe'
+          Invoke-WebRequest $u -OutFile winpmem.exe
+          $h = (Get-FileHash winpmem.exe -Algorithm SHA256).Hash
+          if ($h -ne '86691BB4AF2C17DD9EC4834C04A99AD51E04F780A07D1B05BC382A5D1892E0C4') { throw "unexpected hash $h" }
+          $ram = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+          $d = Get-PSDrive -PSProvider FileSystem | Sort-Object Free -Descending | Select-Object -First 1
+          "RAM $ram bytes, free on $($d.Root) $($d.Free) bytes" | Tee-Object results\capture.txt
+          if ($d.Free -lt $ram + 3GB) { throw "not enough disk space for the image" }
+          $img = Join-Path $d.Root 'mem.raw'
+          gcc -O1 -Wall -Wextra -Werror -o limit_cache.exe tests/limit_cache.c
+          if ($LASTEXITCODE) { throw "helper build failed" }
+          .\limit_cache.exe
+          if ($LASTEXITCODE) { throw "could not limit the file cache, code $LASTEXITCODE" }
+          function Show-Memory($when) {
+            $m = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
+            $w = (Get-Process fiber_demo | Measure-Object WorkingSet64 -Sum).Sum
+            "$when capture: available $($m.AvailableMBytes) MB, cache $([int]($m.CacheBytes/1MB)) MB, modified $([int]($m.ModifiedPageListBytes/1MB)) MB, test programs in RAM $([int]($w/1KB)) KB" | Tee-Object results\capture.txt -Append
+          }
+          Show-Memory 'before'
+          .\winpmem.exe acquire $img 2>&1 | Tee-Object results\capture.txt -Append
+          if ($LASTEXITCODE) { throw "capture failed with exit code $LASTEXITCODE" }
+          if (-not (Test-Path $img)) { throw "no image was created" }
+          Show-Memory 'after'
+          $size = (Get-Item $img).Length
+          "image $size bytes" | Tee-Object results\capture.txt -Append
+          if ($size -lt 0.95 * $ram) { throw "the image is too small" }
+          foreach ($id in $env:PIDS -split ',') { Get-Process -Id $id -ErrorAction Stop | Out-Null }
+          "IMG=$img" >> $env:GITHUB_ENV
+      - name: Compare the script with what Windows reported
+        run: |
+          python tests/run_experiment.py $env:IMG results --build ([Environment]::OSVersion.Version.Build)
+          if ($LASTEXITCODE) { throw "the experiment did not pass, see verdict.txt" }
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: results-${{ matrix.os }}-${{ matrix.attempt }}
+          path: results/
+          if-no-files-found: error
