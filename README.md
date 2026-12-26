@@ -201,6 +201,7 @@ The offsets and the reasoning are in the [technical details](docs/TECHNICAL_DETA
 | Windows 10 with Chrome, Firefox, Edge, VS Code, LibreOffice and Java in use, 16 snapshots, 1,658 fiber records | 0 flagged. `malfind` listed 35 to 62 items on each |
 | Our nine programs hidden among those everyday ones, 242 and 236 programs on Windows 10 and 231 on Windows 11 ([Windows 11 run](https://github.com/helenn-szn/fiberX/actions/runs/51802586747)) | 6 of 6 each time, nothing else flagged |
 | A real Windows 11 laptop in ordinary use, 261 programs ([result](sample/real-laptop/result.txt)) | 0 flagged. `malfind` listed 601 items |
+| Our nine programs hidden on that same laptop, 293 programs open, RAM copied while it was running ([result](sample/real-laptop/result.txt)) | 6 of 6, nothing else flagged. `malfind` found 1 of the 6 |
 | The stack walk against real function calls in a CPU emulator | 1,256 places checked, all correct |
 | The ClickFix sample on both versions | Pasted command linked to the hidden code |
 
@@ -230,8 +231,11 @@ save a paused fiber's position in a different way, and we had only handled the n
 All of that was on frozen virtual machines, so we also copied the RAM of a laptop while it was running. Fiber-X listed nine
 fibers that weren't there. It didn't flag any of them, but it was still wrong. Part of each thread's record had changed
 during the copy, and an ordinary thread ended up looking like a fiber. After the fix, the same image gives no rows.
-There was no test program on that laptop, so it shows that Fiber-X stays quiet on a normal computer. It doesn't show
-Fiber-X finding anything there.
+
+The next day we hid our nine programs on the same laptop, with Chrome, Edge, Word and other software open, and copied the
+RAM while everything kept running. Fiber-X found all six that hide code, and every detail matched what Windows had told
+the programs. The copy wasn't perfect: one program's record was damaged, and 57 of about 3,500 threads had to be skipped.
+Fiber-X saw no fibers in the other programs that day, so the busy virtual machines above are our better test for false alarms.
 
 ### How long it takes
 On our 4 GB samples, a normal search took 19 to 25 seconds, and one with `--orphans` took 42 to 69 seconds. A single
