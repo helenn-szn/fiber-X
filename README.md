@@ -72,7 +72,7 @@ runs, so we were never marking our own homework.
 
 We also tried seven more of Volatility's own checks on our Windows 10 and Windows 11 samples: `hollowprocesses`,
 `processghosting`, `pebmasquerade`, `direct_system_calls`, `indirect_system_calls`, `suspended_threads` and `ldrmodules`.
-None of them pointed at the six programs. That isn't a fault in those plugins. Each one looks for a different trick, and
+None of them pointed at the six programs ([run](https://github.com/helenn-szn/fiber-X/actions/runs/51971599277)).. That isn't a fault in those plugins. Each one looks for a different trick, and
 none of them was written to look at fibers.
 
 ### When to use Fiber-X, and when not to
@@ -238,7 +238,7 @@ the programs. The copy wasn't perfect: one program's record was damaged, and 57 
 Fiber-X saw no fibers in the other programs that day, so the busy virtual machines above are our better test for false alarms.
 
 ### How long it takes
-On our 4 GB samples, a normal search took 19 to 25 seconds, and one with `--orphans` took 42 to 69 seconds. A single
+On our 4 GB samples, a normal search took about 20 to 30 seconds, and one with `--orphans` took 40 to 80 seconds. A single
 program with `--pid` took about a second. Busy computers take longer: with 8 GB of RAM and more than 200 programs open,
 `--orphans` took between 4 and 38 minutes. So start without it.
 
