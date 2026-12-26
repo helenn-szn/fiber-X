@@ -1,4 +1,4 @@
-A real Windows 11 laptop, 25 December 2026
+TEST 1: a real Windows 11 laptop in ordinary use, 25 December 2026
 Windows 11 Pro, build 26300, 8 GB of RAM. Copied with WinPmem while it was running.
 Open at the time: Chrome, Edge, Word, PyMOL and Discovery Studio.
 The image holds personal data, so it is not published.
@@ -23,4 +23,37 @@ Fiber-X 1.3.1, after the fix (--orphans): 0 rows, 49 threads skipped because the
 windows.malware.malfind on the same image: 601 rows, 587 of them in three programs
 
 What this shows: no false alarms on a computer in ordinary use, and a mistake that frozen machines could not show.
-What it does not show: Fiber-X finding hidden code on this laptop. No test program was running on it.
+What it does not show: Fiber-X finding hidden code on this laptop. No test program was running on it. Test 2 covers that.
+
+
+TEST 2: our nine programs hidden on the same laptop, 26 December 2026
+Same laptop and Windows build. Copied with WinPmem while it was running.
+Open at the time: Chrome, Edge, Word, Discovery Studio and our nine test programs (tests/fiber_demo.c).
+This image holds personal data too, so it is not published.
+
+SHA-256 of the RAM copy: b63775f0ef306056f5d81e41e030b7a135a3de4b1bdfbbc53b1e95203d7230ff
+Programs: 293    Threads: 3485, not counting one program whose record was damaged in the copy
+Volatility 3 2.29.0, Fiber-X 1.3.1 (--orphans)
+
+Program   What it is    Fiber-X
+dormant   hides code    found
+running   hides code    found
+never     hides code    found
+rwx       hides code    found
+nested    hides code    found
+orphan    hides code    found
+benign    normal        not flagged
+many      normal        not flagged
+jit       normal        not flagged
+
+Hidden code found: 6 of 6
+Every detail matches what Windows told the programs: yes
+windows.malware.malfind on the same nine: 1 of 6
+Other programs: 0 fibers, 0 flagged. 57 threads skipped because they changed during the copy
+
+Our script first turned this copy down, because the damaged record claimed more than two billion threads. That rule was
+too strict for a running computer. We changed it to allow up to 5% damaged records and examined the same copy again.
+
+What this shows: Fiber-X finds hidden code on a real computer that keeps working while its RAM is copied.
+What it does not show: much about false alarms, because it saw no fibers in the other programs.
+The tests in README.md cover those.
