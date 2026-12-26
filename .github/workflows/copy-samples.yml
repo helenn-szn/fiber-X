@@ -1,0 +1,37 @@
+# Copies our six memory samples into a release of this repository and checks every byte. Needed only once.
+name: copy memory samples
+on: workflow_dispatch
+permissions:
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  FROM: https://github.com/helenn-szn/fiberX/releases/download/samples-v1
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL --retry 5 -O $FROM/SHA256SUMS.txt
+          gh release view samples-v1 >/dev/null 2>&1 || gh release create samples-v1 --latest=false --title "Memory samples for Windows 10 and 11" --notes "Six memory images from clean Windows 10 and Windows 11 virtual machines: clean, clickfix and demo. No personal data. Unpack with: zstd -d windows-11-demo.elf.zst. The expected answers are in sample/VALIDATION.md."
+          gh release upload samples-v1 SHA256SUMS.txt --clobber
+  copy:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [windows-10-clean, windows-10-clickfix, windows-10-demo, windows-11-clean, windows-11-clickfix, windows-11-demo]
+    steps:
+      - run: |
+          f=${{ matrix.sample }}.elf.zst
+          curl -fsSL --retry 5 -O $FROM/SHA256SUMS.txt
+          grep " $f$" SHA256SUMS.txt > want.txt
+          curl -fsSL --retry 5 -O $FROM/$f
+          sha256sum -c want.txt
+          gh release upload samples-v1 $f --clobber
+          rm $f
+          sleep 20
+          curl -fsSL --retry 5 -O https://github.com/$GH_REPO/releases/download/samples-v1/$f
+          sha256sum -c want.txt
