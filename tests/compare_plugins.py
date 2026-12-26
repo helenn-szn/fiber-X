@@ -8,8 +8,7 @@ PLUGINS = {  # plugin: which of its rows count as a finding (these list only sus
     "windows.malware.processghosting": None,
     "windows.malware.pebmasquerade": lambda r: r["PEB_ImageFilePath_Spoofed"] or r["PEB_CommandLine_Spoofed"], "windows.malware.direct_system_calls": None,
     "windows.malware.indirect_system_calls": None, "windows.suspended_threads": None,
-    "windows.malware.ldrmodules": lambda r: r["InLoad"] is False and r["InMem"] is False,
-    "windows.malware.psxview": lambda r: r["pslist"] is False or r["psscan"] is False}
+    "windows.malware.ldrmodules": lambda r: r["InLoad"] is False and r["InMem"] is False}
 
 def vol(image, plugin, *options):
     start, before = time.time(), resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss

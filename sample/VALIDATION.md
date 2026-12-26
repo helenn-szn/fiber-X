@@ -23,8 +23,8 @@ the machine while copying its RAM, so nothing could change halfway through. Ther
 | 11 | `clickfix.elf` | 1.61 GB | `824361514a723a3a3a05f08155e2c72e44fb681a47e0bdd6a43c84bdb7bc8092` |
 | 11 | `demo.elf` | 1.60 GB | `f80a1777fc7183bc8fa9276920e8f0880af597ea3f09249a1cd86c632c9372af` |
 
-**[Download the samples](https://github.com/helenn-szn/fiberX/releases/tag/samples-v1)** (no sign-in needed). Files are named `windows-10-demo.elf.zst`, `windows-11-demo.elf.zst`
-and so on. They were made by [this test run](https://github.com/helenn-szn/fiberX/actions/runs/51708115610) with Volatility 3
+**[Download the samples](https://github.com/helenn-szn/fiber-X/releases/tag/samples-v1)** (no sign-in needed). Files are named `windows-10-demo.elf.zst`, `windows-11-demo.elf.zst`
+and so on. They were made by `tests/vm/make_samples.py` and checked with Volatility 3
 2.29.0, which can be installed like this:
 ```bash
 pip install "volatility3 @ git+https://github.com/volatilityfoundation/volatility3@d65e75a24caed84751a27a2e18c6917b2ea7e09d"
@@ -88,9 +88,9 @@ Windows 11. On Windows 10 the registry record was not in RAM, so the report uses
 Full reports: [Windows 10](windows-10/clickfix_report.txt), [Windows 11](windows-11/clickfix_report.txt).
 
 ## Extra check: busy programs that delete fibers
-SmartScreen and Edge get through a lot of fibers, and they caught us out once. So [this test run](https://github.com/helenn-szn/fiberX/actions/runs/51818659158)
-kept them busy on four Windows 10 machines and took 12 memory snapshots of each: 48 snapshots, 5,370 fiber records,
-**0 flagged**. To repeat it: `python tests/vm/false_alarms.py work`.
+SmartScreen and Edge get through a lot of fibers, and they caught us out once. So we kept them
+busy on four Windows 10 machines and took 12 memory snapshots of each: 48 snapshots, 5,370 fiber records, **0 flagged**.
+We did it again on 26 December ([run](https://github.com/helenn-szn/fiber-X/actions/runs/51931279768)): 0 flagged again. To repeat it: `python tests/vm/false_alarms.py work`.
 
 ## Appendix: build the samples yourself
 On Linux with KVM, Docker, `gcc-mingw-w64-x86-64` and Volatility 3:

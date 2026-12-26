@@ -49,7 +49,7 @@ Win+R), `pslist`, `cmdline` and Fiber-X. The link is **STRONG** (same text, same
 pasted the command.
 
 ## Check it yourself
-The [validation guide](../sample/VALIDATION.md) has the answers to expect. [Download the samples](https://github.com/helenn-szn/fiberX/releases/tag/samples-v1), then:
+The [validation guide](../sample/VALIDATION.md) has the answers to expect. [Download the samples](https://github.com/helenn-szn/fiber-X/releases/tag/samples-v1), then:
 ```
 zstd -d windows-11-demo.elf.zst -o demo.elf
 zstd -d windows-11-clickfix.elf.zst -o clickfix.elf
