@@ -81,7 +81,7 @@ none of them was written to look at fibers.
 - **Use `case_report.py`** when you have a flagged fiber and want to know what started the program.
 
 ## Try it on our samples
-[Download `windows-11-demo.elf.zst`](https://github.com/helenn-szn/fiberX/releases/tag/samples-v1) (1.6 GB, no sign-in needed), then:
+[Download `windows-11-demo.elf.zst`](https://github.com/helenn-szn/fiber-X/releases/tag/samples-v1) (1.6 GB, no sign-in needed), then:
 ```bash
 zstd -d windows-11-demo.elf.zst
 vol -p plugins -f windows-11-demo.elf fiberx.FiberX --suspicious --orphans
@@ -196,10 +196,10 @@ The offsets and the reasoning are in the [technical details](docs/TECHNICAL_DETA
 
 | What we tried | What happened |
 |---|---|
-| Our nine programs on eight Windows versions, checked against Windows' own record ([run](https://github.com/helenn-szn/fiberX/actions/runs/51815061431)) | All correct |
-| 48 memory snapshots while Edge and SmartScreen were kept busy, 5,370 fiber records in all ([run](https://github.com/helenn-szn/fiberX/actions/runs/51818659158)) | 0 flagged |
+| Our nine programs on eight Windows versions, checked against Windows' own record. Run twice ([latest run](https://github.com/helenn-szn/fiber-X/actions/runs/51919601006)) | All correct both times |
+| 48 memory snapshots while Edge and SmartScreen were kept busy, 5,370 fiber records in all. Repeated on 26 December ([run](https://github.com/helenn-szn/fiber-X/actions/runs/51931279768)) | 0 flagged both times |
 | Windows 10 with Chrome, Firefox, Edge, VS Code, LibreOffice and Java in use, 16 snapshots, 1,658 fiber records | 0 flagged. `malfind` listed 35 to 62 items on each |
-| Our nine programs hidden among those everyday ones, 242 and 236 programs on Windows 10 and 231 on Windows 11 ([Windows 11 run](https://github.com/helenn-szn/fiberX/actions/runs/51802586747)) | 6 of 6 each time, nothing else flagged |
+| Our nine programs hidden among those everyday ones, 242 and 236 programs on Windows 10 and 231 on Windows 11. Repeated on both on 26 December ([run](https://github.com/helenn-szn/fiber-X/actions/runs/51919699592)) | 6 of 6 each time, nothing else flagged |
 | A real Windows 11 laptop in ordinary use, 261 programs ([result](sample/real-laptop/result.txt)) | 0 flagged. `malfind` listed 601 items |
 | Our nine programs hidden on that same laptop, 293 programs open, RAM copied while it was running ([result](sample/real-laptop/result.txt)) | 6 of 6, nothing else flagged. `malfind` found 1 of the 6 |
 | The stack walk against real function calls in a CPU emulator | 1,256 places checked, all correct |
@@ -268,7 +268,7 @@ We haven't tried it on live malware.
 | Contest asks for | Where it is |
 |---|---|
 | Source code | [`plugins/fiberx.py`](plugins/fiberx.py) and [`case_report.py`](case_report.py) |
-| Memory sample | [Six samples](https://github.com/helenn-szn/fiberX/releases/tag/samples-v1) |
+| Memory sample | [Six samples](https://github.com/helenn-szn/fiber-X/releases/tag/samples-v1) |
 | How it is used | [Usage guide](docs/USAGE.md) |
 | Motivation | [The problem](#the-problem), and the write-up we send with the entry |
 
@@ -280,7 +280,7 @@ We haven't tried it on live malware.
 | [Technical details](docs/TECHNICAL_DETAILS.md) | How fibers are found, checked and followed |
 | [Validation](sample/VALIDATION.md) | Samples, ground truth and expected output |
 
-The memory samples and the saved test runs are in [the repository where Fiber-X was developed](https://github.com/helenn-szn/fiberX).
+The memory samples are on the [releases page](https://github.com/helenn-szn/fiber-X/releases/tag/samples-v1), and the test runs are under [Actions](https://github.com/helenn-szn/fiber-X/actions).
 
 ## Repository layout
 
