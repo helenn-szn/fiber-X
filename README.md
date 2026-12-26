@@ -72,7 +72,7 @@ runs, so we were never marking our own homework.
 
 We also tried seven more of Volatility's own checks on our Windows 10 and Windows 11 samples: `hollowprocesses`,
 `processghosting`, `pebmasquerade`, `direct_system_calls`, `indirect_system_calls`, `suspended_threads` and `ldrmodules`.
-None of them pointed at the six programs ([run](https://github.com/helenn-szn/fiber-X/actions/runs/51971599277)).. That isn't a fault in those plugins. Each one looks for a different trick, and
+None of them pointed at the six programs ([run](https://github.com/helenn-szn/fiber-X/actions/runs/51971599277)). That isn't a fault in those plugins. Each one looks for a different trick, and
 none of them was written to look at fibers.
 
 ### When to use Fiber-X, and when not to
