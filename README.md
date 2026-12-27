@@ -4,6 +4,8 @@ Fiber-X is a Volatility 3 plugin. Give it a Windows memory image and it digs out
 about to run code that doesn't belong to any file, and helps you work back to the command that started it all. We built
 it for the 2026 Volatility Plugin Contest.
 
+**[Watch the demo video on YouTube](https://youtu.be/3jXwtETo3FI)** (1 min 25 s)
+
 ![Fiber-X finding hidden code in the Windows 11 sample](docs/images/fiberx_result.png)
 
 ## Contents
@@ -296,7 +298,7 @@ tests/                test programs, checks, and the scripts that build the memo
 [MIT](LICENSE). Volatility 3 itself is covered by the [Volatility Software License](https://volatilityfoundation.org/license/).
 
 ## Acknowledgments
-- J. Jary, whose 2023 Black Hat research on extracting fibers made this possible, and the [Weetabix](https://github.com/JanielDary/weetabix)
+- Daniel Jary, whose 2023 Black Hat research on extracting fibers made this possible, and the [Weetabix](https://github.com/JanielDary/weetabix)
   tool, the source of the fiber layout and cookie rule used here.
 - The Volatility Foundation and the Volatility 3 developers.
 - [WinPmem](https://github.com/Velocidex/WinPmem) and [dockur/windows](https://github.com/dockur/windows), which our tests are built on.
