@@ -83,12 +83,18 @@ none of them was written to look at fibers.
 - **Use `case_report.py`** when you have a flagged fiber and want to know what started the program.
 
 ## Try it on our samples
-[Download `windows-11-demo.elf.zst`](https://github.com/helenn-szn/fiber-X/releases/tag/samples-v1) (1.6 GB, no sign-in needed), then:
+[Download `windows-11-demo.elf.zst`](https://github.com/helenn-szn/fiber-X/releases/tag/samples-v1) (1.6 GB, no sign-in needed) and put it in the
+`fiber-X` folder that the second command makes. We checked our samples with Volatility 3 2.29.0, which isn't on pip yet, so
+install it like this:
 ```bash
+pip install "volatility3 @ git+https://github.com/volatilityfoundation/volatility3@d65e75a24caed84751a27a2e18c6917b2ea7e09d"
+git clone https://github.com/helenn-szn/fiber-X
+cd fiber-X
 zstd -d windows-11-demo.elf.zst
 vol -p plugins -f windows-11-demo.elf fiberx.FiberX --suspicious --orphans
 ```
-You should see six flagged fibers. If you want more to play with, the same page has a clean image and a ClickFix image
+You should see six flagged fibers. Stay connected to the internet for the first run, because Volatility downloads the
+Windows symbols it needs from Microsoft. If you want more to play with, the same page has a clean image and a ClickFix image
 for both Windows versions.
 
 ## Worked example
@@ -126,6 +132,7 @@ and the hidden code inside it. We never touched the disk to get any of this.
 ### Prerequisites
 - Python 3.8 or later
 - Volatility 3. We found 2.28.2 fine for most images, but some newer Windows images need 2.29.0
+  ([how to install it](#try-it-on-our-samples))
 - A 64-bit Windows memory image
 - `pip install capstone` if you want `--code` to show instructions (optional)
 
@@ -261,7 +268,7 @@ We haven't tried it on live malware.
 
 | Judges look at | What Fiber-X offers |
 |---|---|
-| Creativity | We looked for another Volatility plugin that recovers fibers from a memory image and found none |
+| Creativity | When we built this in December 2026, we looked for a public Volatility 3 plugin that recovers fibers from a memory image and found none |
 | Usefulness | It caught hidden code that existing plugins missed in our tests, and it shows how the program was started |
 | Effort | We wrote nine test programs, published six samples, and built a test that installs Windows and checks every answer |
 | Completeness | It handles running, paused, never-started, left-behind and deleted fibers, shows or saves the code, and writes a case report |
