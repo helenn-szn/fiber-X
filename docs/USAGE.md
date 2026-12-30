@@ -8,7 +8,11 @@ keep its code out of sight.
 
 ## Install
 1. Python 3.8 or newer.
-2. Volatility 3. Most images work with 2.28.2. If yours is a newer Windows and it won't open, try 2.29.0.
+2. Volatility 3. Most images work with 2.28.2. If yours is a newer Windows and it won't open, try 2.29.0, which isn't on pip yet:
+   ```
+   pip install "volatility3 @ git+https://github.com/volatilityfoundation/volatility3@d65e75a24caed84751a27a2e18c6917b2ea7e09d"
+   ```
+   We checked our samples with 2.29.0.
 3. `pip install capstone` if you want `--code` to show instructions.
 4. A copy of this repository. The plugin itself is a single file, `plugins/fiberx.py`.
 
@@ -16,6 +20,9 @@ keep its code out of sight.
 ```
 vol -p plugins -f memory.raw fiberx.FiberX --suspicious
 ```
+Stay connected to the internet the first time you open an image, because Volatility downloads the Windows symbols it needs
+from Microsoft.
+
 If you get no rows, nothing was flagged in the programs using fibers right now. It's worth running it once more with
 `--orphans`, which also checks programs that have stopped using them.
 
@@ -61,7 +68,7 @@ In `demo.elf`, six programs hide code (dormant, running, never, rwx, nested, orp
 ## If something goes wrong
 | Problem | Try |
 |---|---|
-| "Unable to validate the plugin requirements" | Run `windows.info` first. If it fails too, use Volatility 2.29.0 |
+| "Unable to validate the plugin requirements" | Run `windows.info` first. If it fails too, check your internet connection, then try Volatility 2.29.0 (see [Install](#install)) |
 | It takes very long | Leave out `--orphans`, or check one program with `--pid` |
 | "thread skipped" warnings | The image changed while it was being copied. Freeze the machine first if you can |
 | It finds nothing, but you're sure something is there | Add `--orphans` |
