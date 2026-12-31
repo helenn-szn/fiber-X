@@ -17,15 +17,22 @@ def vol(image, plugin, *options):
     return p, time.time() - start, max(before, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
 
 def change_markers(image, stack_pointers):
-    """Overwrite the context flags of the fibers with these saved stack pointers, inside the image file. Returns the stack pointers found."""
+    """Overwrite the context flags of the fibers with these saved stack pointers, inside the image file. Returns the stack pointers found.
+    A fiber can lie across two memory pages that are far apart in the file. Then its saved stack pointer (0x68 after the flags) cannot be
+    seen from the flags, so the fiber is recognised by its stack limits instead (just before the flags)."""
     found = set()
     with open(image, "r+b") as fh, mmap.mmap(fh.fileno(), 0) as m:
+        places = []
         for flags in (0x10000B, 0x10000F):
             pattern = struct.pack("<I", flags); pos = m.find(pattern)
             while pos != -1:
-                if pos + 0x70 < len(m) and struct.unpack_from("<Q", m, pos + 0x68)[0] in stack_pointers:  # Rsp is 0x68 after ContextFlags
-                    found.add(struct.unpack_from("<Q", m, pos + 0x68)[0]); m[pos:pos + 4] = b"\x01\0\0\0"
+                if 0x50 <= pos < len(m) - 0x70: places.append((pos, *struct.unpack_from("<QQ", m, pos - 0x50), *struct.unpack_from("<Q", m, pos + 0x68)))
                 pos = m.find(pattern, pos + 1)
+        for pos, base, limit, rsp in places:
+            if rsp in stack_pointers: found.add(rsp); m[pos:pos + 4] = b"\x01\0\0\0"
+        for missing in stack_pointers - found:
+            for pos, base, limit, rsp in places:
+                if limit <= missing <= base and base - limit < 1 << 30 and m[pos:pos + 4] != b"\x01\0\0\0": found.add(missing); m[pos:pos + 4] = b"\x01\0\0\0"
     return found
 
 def marker_test(image, pids):
