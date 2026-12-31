@@ -261,6 +261,11 @@ We haven't tried it on live malware.
 - We can't read what was paged out. Copying RAM from a running machine can also leave you with a damaged image. Fiber-X
   warns you where it can tell, but if it's a virtual machine, freeze it first.
 - Our test programs are harmless. They use the same Windows functions as real malware, but they aren't real malware.
+- Every fiber carries a 4-byte marker (its context flags). If that marker was changed, Fiber-X still finds the fiber by its
+  stack and warns you. Malware that also changes the fiber's stack details or its cookie could still hide a paused fiber. We
+  haven't tested whether such malware would keep working.
+- Version 1.4.0 added that warning and now also searches memory regions over 1 GB. We checked it again on our Windows 10 and
+  Windows 11 demo images. The tests on other Windows versions, everyday programs and the real laptop were done with 1.3.1.
 
 **Please don't run anything you save with `--dump`.**
 
