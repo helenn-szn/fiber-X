@@ -4,7 +4,7 @@ Fibers are scheduled inside a program, so Windows keeps no kernel record of them
 that started normally can switch to a fiber running code that belongs to no file.
 Fiber-X reports evidence to investigate. A flagged fiber is not proof of malware.
 
-x64 only. Fiber layout and cookie rule: Black Hat USA 2023 research by J. Jary (Weetabix),
+x64 only. Fiber layout and cookie rule: Black Hat USA 2023 research by Daniel Jary (Weetabix),
 checked here against Windows Server 2016 to 2025.
 """
 import logging
@@ -31,7 +31,7 @@ USER_MAX = 0x7FFFFFFFFFFF
 VAD_IMAGE = 2
 PAGE = 0x1000
 MAX_STACK_SCAN = 0x8000
-MAX_REGION = 0x40000000
+CHUNK = 0x4000000
 MAX_DUMP = 0x4000000
 LEFTOVER = "; {:#x} on the stack points to code with no file, but no function in the call chain returns there"
 
@@ -67,6 +67,24 @@ def candidates(buf: bytes, start: int) -> Iterator[Tuple[int, bytes]]:
                 if q(raw, O_COOKIE) and plausible(raw):
                     yield start + off, raw
             pos = buf.find(flags, pos + 1)
+
+
+def unmarked(buf: bytes, start: int, stacks: Dict[int, int]) -> Iterator[Tuple[int, bytes]]:
+    """Yield blocks shaped like a fiber whose context flags are not the usual ones, located by
+    their StackBase instead: it must be the top of a memory region in this process, the stack
+    limit must be inside that region and DeallocationStack must be its start.
+    stacks maps the top of each region to its start."""
+    for base in set(stacks).intersection(memoryview(buf).cast("Q")):
+        value = struct.pack("<Q", base)
+        pos = buf.find(value, O_BASE)
+        while pos != -1:
+            off = pos - O_BASE
+            if (start + off) % 16 == 0 and off + SIZE <= len(buf):
+                raw = buf[off:off + SIZE]
+                if (raw[O_FLAGS:O_FLAGS + 4] not in CONTEXT_FLAGS and q(raw, O_COOKIE) and plausible(raw)
+                        and q(raw, O_DEALLOC) == stacks[base] < q(raw, O_LIMIT)):
+                    yield start + off, raw
+            pos = buf.find(value, pos + 1)
 
 
 def current_fiber(flags: Optional[bytes], addr: int, stack_base: int, read) -> Tuple[int, Optional[bytes]]:
@@ -241,21 +259,34 @@ class ProcessMemory:
         return bool(r and not r.file and self.executable(addr))
 
     def runs(self, r: Region) -> Iterator[Tuple[int, bytes]]:
-        """Consecutive readable stretches of a region."""
-        start, parts = 0, []
-        for page in range(r.start, r.end, PAGE):
-            try:
-                data = self.layer.read(page, PAGE)
-            except exceptions.InvalidAddressException:
-                data = None
-            if data:
-                start = start if parts else page
-                parts.append(data)
-            elif parts:
+        """Consecutive readable stretches of a region. Volatility steps over the parts that are not
+        in RAM, so even a region of many gigabytes is quick. Very long stretches come in pieces
+        that share one page, so a fiber on the boundary is not lost."""
+        start, parts, size = 0, [], 0
+        for at, data in self.blocks(r):
+            if parts and (start + size != at or size >= CHUNK):
                 yield start, b"".join(parts)
-                parts = []
+                parts, start, size = ([parts[-1][-PAGE:]], at - PAGE, PAGE) if start + size == at else ([], at, 0)
+            start = start if parts else at
+            parts.append(data)
+            size += len(data)
         if parts:
             yield start, b"".join(parts)
+
+    def blocks(self, r: Region) -> Iterator[Tuple[int, bytes]]:
+        for offset, length, *_ in self.layer.mapping(r.start, r.end - r.start + 1, ignore_errors=True):
+            for at in range(offset, offset + length, CHUNK):
+                n = min(CHUNK, offset + length - at)
+                try:
+                    yield at, self.layer.read(at, n)
+                    continue
+                except exceptions.InvalidAddressException:
+                    pass
+                for page in range(at, at + n, PAGE):
+                    try:
+                        yield page, self.layer.read(page, PAGE)
+                    except exceptions.InvalidAddressException:
+                        pass
 
 
 def function_entry(memory: ProcessMemory, base: int, rva: int) -> Optional[Tuple[int, int, int]]:
@@ -375,7 +406,7 @@ class FiberX(interfaces.plugins.PluginInterface):
     """Recovers Windows fibers and flags those that lead to code with no file behind it."""
 
     _required_framework_version = (2, 4, 0)
-    _version = (1, 3, 1)
+    _version = (1, 4, 0)
 
     @classmethod
     def get_requirements(cls):
@@ -448,11 +479,12 @@ class FiberX(interfaces.plugins.PluginInterface):
         active fiber gives us the cookie secret, a fiber is accepted only when the return
         address at its saved stack pointer matches its saved RIP."""
         hits: Dict[int, bytes] = {}
-        for r in memory.regions:
-            if r.file or r.end - r.start > MAX_REGION:
-                continue
+        private = [r for r in memory.regions if not r.file]
+        stacks = {r.end + 1: r.start for r in private}
+        for r in private:
             for start, buf in memory.runs(r):
                 hits.update(candidates(buf, start))
+                hits.update(unmarked(buf, start, stacks))
         if secrets:
             return {a: raw for a, raw in hits.items() if cookie_base(a, raw) in secrets}, True
         proven = set()
@@ -551,6 +583,9 @@ class FiberX(interfaces.plugins.PluginInterface):
                 continue
             if not confirmed and addr in dormant and addr not in active:
                 note += "; cookie could not be checked against an active fiber"
+
+            if addr in dormant and addr not in active and raw[O_FLAGS:O_FLAGS + 4] not in CONTEXT_FLAGS:
+                note += f"; WARNING: its context flags are {raw[O_FLAGS:O_FLAGS + 4][::-1].hex()}, changed or damaged"
 
             region = memory.region(code) if code else None
             protection = region.vad.get_protection(protections, vadinfo.winnt_protections) if region else "-"
