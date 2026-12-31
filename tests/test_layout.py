@@ -64,4 +64,23 @@ assert f.current_fiber(yes, HEAP, 0x50001000, there) == (HEAP, None), "a fiber w
 assert f.current_fiber(no, HEAP, 0x50001000, there) == (0, None) == f.current_fiber(None, HEAP, 0x50001000, there)
 assert f.current_fiber(no, HEAP, 0x50001000, lambda x, n: b"\xAB" * n) == (0, None), "a pointer to something else"
 assert f.current_fiber(no, a, 0x70001000, there) == (0, None), "no flag and another stack"
+# A fiber whose context flags were changed is found by its stack instead
+stacks = {0x50001000: 0x50001000 - 0x10000, 0x60000000: 0x5FFF0000}
+odd = {HEAP + 0x30000: 0, HEAP + 0x31230: 1, HEAP + 0x32FF0: 0xDEADBEEF}
+for a, fl in odd.items(): heap[a-HEAP:a-HEAP+f.SIZE] = fiber(a, 0x50001000, SW, 0x50000E00, flags=fl)
+assert not set(odd) & {a for a, _ in f.candidates(bytes(heap), HEAP)}
+assert {a for a, r in f.unmarked(bytes(heap), HEAP, stacks) if f.cookie_base(a, r) == SECRET} == set(odd), "finds changed flags, leaves normal fibers to candidates"
+assert not list(f.unmarked(bytes(heap), HEAP, {0x50001000: 0x50000000})), "DeallocationStack must be the start of the region"
+
+class FakeLayer:                       # a huge region with only a few pages in RAM
+    def __init__(self, blocks): self.blocks = blocks
+    def mapping(self, start, length, ignore_errors): return [(a, len(d), 0, len(d), "x") for a, d in self.blocks.items() if start <= a < start + length]
+    def read(self, a, n): return next(d[a-b:a-b+n] for b, d in self.blocks.items() if b <= a < b + len(d))
+old_chunk, f.CHUNK = f.CHUNK, 0x2000   # small pieces, so that a fiber lies across a boundary
+far = HEAP + (5 << 30); block = bytearray(0x5000); block[0x1E00:0x1E00+f.SIZE] = fiber(far + 0x1E00, 0x50001000, SW, 0x50000E00)
+big = f.ProcessMemory.__new__(f.ProcessMemory); big.layer = FakeLayer({HEAP: bytes(0x1000), far: bytes(block)})
+runs = list(big.runs(f.Region(HEAP, HEAP + (6 << 30) - 1, None, None)))
+assert [s for s, _ in runs][0] == HEAP and all(len(b) % f.PAGE == 0 for _, b in runs)
+assert {a for s, b in runs for a, _ in f.candidates(b, s)} == {far + 0x1E00}, "regions over 1 GB are searched, and nothing is lost between pieces"
+f.CHUNK = old_chunk
 print("all synthetic tests passed")
